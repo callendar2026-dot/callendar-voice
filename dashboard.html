@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Callendar – השיחות שלכם</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1f1d1a; --muted: #6f6a62; --line: #e6e1d8;
+    --accent: #b4532a; --accent-soft: #f6e7df; --good: #2f7d4f; --good-soft: #e3f1e8; --warn: #9a6a12; --warn-soft: #f7edd5;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Assistant", "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .brand { font-weight: 700; font-size: 20px; letter-spacing: .2px; }
+  .brand small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; }
+
+  /* login */
+  .login { max-width: 380px; margin: 10vh auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .login h1 { margin: 0 0 6px; font-size: 22px; }
+  .login p { margin: 0 0 20px; color: var(--muted); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  input, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .login button { width: 100%; margin-top: 20px; padding: 11px; }
+  .error { color: #a3271a; font-size: 14px; margin-top: 12px; min-height: 1em; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .stat b { display: block; font-size: 26px; font-weight: 700; }
+  .stat span { color: var(--muted); font-size: 13px; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+  .toolbar input { max-width: 320px; }
+  .toolbar select { max-width: 180px; }
+  .toolbar .spacer { flex: 1; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 18px; align-items: start; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: right; font-weight: 600; font-size: 12.5px; color: var(--muted); padding: 11px 14px; border-bottom: 1px solid var(--line); background: #fbfaf7; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: #fbf8f3; }
+  tr.row.selected td { background: var(--accent-soft); }
+  .when b { display: block; font-weight: 600; }
+  .when span, .num { color: var(--muted); font-size: 13px; direction: ltr; unicode-bidi: isolate; }
+  .summary-cell { color: var(--ink); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: #efece6; color: var(--muted); white-space: nowrap; }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+
+  .detail { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .detail h2 { margin: 0 0 4px; font-size: 18px; }
+  .detail .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .detail h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
+  audio { width: 100%; }
+  .bubble { padding: 9px 12px; border-radius: 12px; margin: 6px 0; max-width: 88%; line-height: 1.45; font-size: 14px; }
+  .bubble.assistant { background: var(--accent-soft); margin-left: auto; }
+  .bubble.customer { background: #eef0f3; margin-right: auto; }
+  .bubble small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+  .placeholder { color: var(--muted); text-align: center; padding: 60px 10px; }
+  .loading { color: var(--muted); padding: 30px; text-align: center; }
+
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    .detail { position: static; max-height: none; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Callendar<small id="bizName">היומן שעונה לטלפון</small></div>
+  <div id="headerActions" hidden>
+    <button id="refreshBtn" type="button">רענון</button>
+    <button id="logoutBtn" type="button">יציאה</button>
+  </div>
+</header>
+
+<main>
+  <section id="loginView" class="login" hidden>
+    <h1>כניסה לעסק</h1>
+    <p>כל השיחות, ההקלטות והתמלילים של העוזרת הדיגיטלית שלכם.</p>
+    <form id="loginForm">
+      <label for="bizSelect">עסק</label>
+      <select id="bizSelect" required></select>
+      <label for="passInput">סיסמה</label>
+      <input id="passInput" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">כניסה</button>
+      <div class="error" id="loginError" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="appView" hidden>
+    <div class="stats">
+      <div class="stat"><b id="statToday">0</b><span>שיחות היום</span></div>
+      <div class="stat"><b id="statWeek">0</b><span>שיחות ב-7 הימים האחרונים</span></div>
+      <div class="stat"><b id="statMinutes">0</b><span>דקות שיחה (7 ימים)</span></div>
+      <div class="stat"><b id="statAvg">0:00</b><span>אורך שיחה ממוצע</span></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="חיפוש בתמליל, בסיכום או במספר…" aria-label="חיפוש">
+      <select id="rangeSelect" aria-label="טווח תאריכים">
+        <option value="all">כל השיחות</option>
+        <option value="today">היום</option>
+        <option value="7">7 ימים אחרונים</option>
+        <option value="30">30 ימים אחרונים</option>
+      </select>
+      <div class="spacer"></div>
+      <span id="countLabel" style="color:var(--muted);font-size:13px"></span>
+    </div>
+
+    <div class="layout">
+      <div class="list">
+        <table>
+          <thead>
+            <tr><th>מתי</th><th class="hide-sm">מתקשר</th><th>סיכום</th><th>משך</th></tr>
+          </thead>
+          <tbody id="callRows"></tbody>
+        </table>
+        <div class="empty" id="emptyState" hidden>אין שיחות להצגה.</div>
+        <div class="loading" id="loadingState" hidden>טוען שיחות…</div>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite">
+        <div class="placeholder">בחרו שיחה מהרשימה כדי לשמוע את ההקלטה ולקרוא את התמליל.</div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get() { try { return JSON.parse(sessionStorage.getItem("callendar-auth") || "null"); } catch { return null; } },
+    set(v) { try { sessionStorage.setItem("callendar-auth", JSON.stringify(v)); } catch {} },
+    clear() { try { sessionStorage.removeItem("callendar-auth"); } catch {} },
+  };
+  let auth = store.get();
+  let calls = [];
+  let selectedId = null;
+
+  const fmtDate = new Intl.DateTimeFormat("he-IL", { weekday: "short", day: "numeric", month: "numeric", timeZone: "Asia/Jerusalem" });
+  const fmtTime = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
+  const fmtDur = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const dayKey = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d);
+
+  const reasons = {
+    "customer-ended-call": ["הלקוח סיים", "good"],
+    "assistant-ended-call": ["העוזרת סיימה", "good"],
+    "silence-timed-out": ["שקט – נותק", "warn"],
+    "customer-did-not-answer": ["לא נענה", "warn"],
+    "exceeded-max-duration": ["חרג מזמן מקסימלי", "warn"],
+  };
+  const reasonPill = (r) => {
+    if (!r) return "";
+    const [label, cls] = reasons[r] || (r.includes("error") || r.includes("failed") ? ["תקלה", "warn"] : [r, ""]);
+    return `<span class="pill ${cls}">${esc(label)}</span>`;
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const callerLabel = (c) => c.customerNumber || (c.type === "webCall" ? "שיחת דפדפן" : "לא ידוע");
+
+  async function api(path) {
+    const r = await fetch(path, { headers: { "x-business": auth.business, "x-password": auth.password } });
+    if (r.status === 401) { logout("הסיסמה לא נכונה או שפג תוקף הכניסה."); throw new Error("unauthorized"); }
+    if (!r.ok) throw new Error("load failed");
+    return r.json();
+  }
+
+  async function showLogin(message) {
+    $("appView").hidden = true; $("headerActions").hidden = true; $("loginView").hidden = false;
+    $("bizName").textContent = "היומן שעונה לטלפון";
+    $("loginError").textContent = message || "";
+    try {
+      const list = await (await fetch("/api/businesses")).json();
+      $("bizSelect").innerHTML = list.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
+    } catch { $("loginError").textContent = "לא הצלחנו לטעון את רשימת העסקים."; }
+  }
+
+  function logout(message) { auth = null; store.clear(); calls = []; selectedId = null; showLogin(message); }
+
+  async function load() {
+    $("loginView").hidden = true; $("appView").hidden = false; $("headerActions").hidden = false;
+    $("loadingState").hidden = false; $("emptyState").hidden = true; $("callRows").innerHTML = "";
+    try {
+      const data = await api("/api/calls?limit=300");
+      calls = data.calls || [];
+      $("bizName").textContent = data.business ? data.business.name : "";
+      renderStats(); renderList();
+      if (selectedId && calls.some((c) => c.id === selectedId)) renderDetail(selectedId);
+    } catch (e) {
+      if (e.message !== "unauthorized") { $("emptyState").hidden = false; $("emptyState").textContent = "לא הצלחנו לטעון את השיחות. נסו לרענן."; }
+    } finally { $("loadingState").hidden = true; }
+  }
+
+  function renderStats() {
+    const now = Date.now(), today = dayKey(new Date());
+    const week = calls.filter((c) => c.startedAt && now - Date.parse(c.startedAt) < 7 * 864e5);
+    const secs = week.reduce((s, c) => s + (c.durationSec || 0), 0);
+    const withDur = calls.filter((c) => c.durationSec > 0);
+    $("statToday").textContent = calls.filter((c) => c.startedAt && dayKey(new Date(c.startedAt)) === today).length;
+    $("statWeek").textContent = week.length;
+    $("statMinutes").textContent = Math.round(secs / 60);
+    $("statAvg").textContent = withDur.length ? fmtDur(Math.round(withDur.reduce((s, c) => s + c.durationSec, 0) / withDur.length)) : "0:00";
+  }
+
+  function filtered() {
+    const q = $("searchInput").value.trim().toLowerCase();
+    const range = $("rangeSelect").value, now = Date.now(), today = dayKey(new Date());
+    return calls.filter((c) => {
+      const t = c.startedAt ? Date.parse(c.startedAt) : 0;
+      if (range === "today" && dayKey(new Date(t)) !== today) return false;
+      if ((range === "7" || range === "30") && now - t > Number(range) * 864e5) return false;
+      if (!q) return true;
+      return [c.summary, c.transcript, c.customerNumber].join(" ").toLowerCase().includes(q);
+    });
+  }
+
+  function renderList() {
+    const rows = filtered();
+    $("countLabel").textContent = `${rows.length} שיחות`;
+    $("emptyState").hidden = rows.length > 0;
+    $("emptyState").textContent = calls.length ? "אין שיחות שמתאימות לחיפוש." : "עדיין אין שיחות.";
+    $("callRows").innerHTML = rows.map((c) => {
+      const d = c.startedAt ? new Date(c.startedAt) : null;
+      return `<tr class="row${c.id === selectedId ? " selected" : ""}" data-id="${esc(c.id)}" tabindex="0">
+        <td class="when"><b>${d ? esc(fmtDate.format(d)) : "—"}</b><span>${d ? esc(fmtTime.format(d)) : ""}</span></td>
+        <td class="hide-sm"><span class="num">${esc(callerLabel(c))}</span></td>
+        <td><div class="summary-cell">${esc(c.summary || "אין סיכום")}</div></td>
+        <td><span class="num">${fmtDur(c.durationSec || 0)}</span><br>${reasonPill(c.endedReason)}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderDetail(id) {
+    const c = calls.find((x) => x.id === id);
+    if (!c) return;
+    selectedId = id;
+    document.querySelectorAll("tr.row").forEach((tr) => tr.classList.toggle("selected", tr.dataset.id === id));
+    const d = c.startedAt ? new Date(c.startedAt) : null;
+    const bubbles = c.messages.length
+      ? c.messages.map((m) => `<div class="bubble ${m.role}"><small>${m.role === "assistant" ? "העוזרת" : "הלקוח"}${m.at != null ? " · " + fmtDur(m.at) : ""}</small>${esc(m.text)}</div>`).join("")
+      : (c.transcript ? `<div class="bubble customer" style="white-space:pre-wrap;max-width:100%">${esc(c.transcript)}</div>` : `<div class="meta">אין תמליל לשיחה הזו.</div>`);
+    $("detail").innerHTML = `
+      <h2>${d ? esc(fmtDate.format(d)) + " · " + esc(fmtTime.format(d)) : "שיחה"}</h2>
+      <div class="meta"><span class="num">${esc(callerLabel(c))}</span> · ${fmtDur(c.durationSec || 0)} ${reasonPill(c.endedReason)}</div>
+      ${c.recordingUrl ? `<audio controls preload="none" src="${esc(c.recordingUrl)}"></audio>` : `<div class="meta">אין הקלטה לשיחה הזו.</div>`}
+      <h3>סיכום</h3><div>${esc(c.summary || "אין סיכום")}</div>
+      <h3>תמליל</h3>${bubbles}`;
+  }
+
+  $("callRows").addEventListener("click", (e) => { const tr = e.target.closest("tr.row"); if (tr) renderDetail(tr.dataset.id); });
+  $("callRows").addEventListener("keydown", (e) => { if (e.key === "Enter") { const tr = e.target.closest("tr.row"); if (tr) renderDetail(tr.dataset.id); } });
+  $("searchInput").addEventListener("input", renderList);
+  $("rangeSelect").addEventListener("change", renderList);
+  $("refreshBtn").addEventListener("click", load);
+  $("logoutBtn").addEventListener("click", () => logout());
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    auth = { business: $("bizSelect").value, password: $("passInput").value };
+    $("passInput").value = "";
+    store.set(auth);
+    await load();
+  });
+
+  auth ? load() : showLogin();
+})();
+</script>
+</body>
+</html>
