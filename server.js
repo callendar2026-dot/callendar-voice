@@ -99,7 +99,7 @@ async function streamTts(text, rate, res) {
   const elevenRate = ELEVEN_RATES.has(rate) ? rate : 24000;
   const url =
     `${ELEVEN_BASE_URL}/v1/text-to-speech/${encodeURIComponent(VOICE_ID)}/stream` +
-    `?output_format=pcm_${elevenRate}&optimize_streaming_latency=2`;
+    `?output_format=pcm_${elevenRate}`;
   const r = await fetch(url, {
     method: "POST",
     headers: { "xi-api-key": ELEVEN_API_KEY, "content-type": "application/json", accept: "audio/pcm" },
@@ -127,7 +127,10 @@ async function streamTts(text, rate, res) {
       carry = buf.subarray(buf.length - 1);
       buf = buf.subarray(0, buf.length - 1);
     }
-    if (buf.length) res.write(buf);
+    if (buf.length) {
+      if (!res.headersSent) res.writeHead(200, { "content-type": "application/octet-stream" });
+      res.write(buf);
+    }
   }
 }
 
@@ -192,10 +195,10 @@ const server = http.createServer(async (req, res) => {
   const text = raw.replace(MARKER, "").replace(/\s{2,}/g, " ").trim();
 
   log(`tts rate=${rate} typing=${wantsTyping} text="${text.slice(0, 80)}"`);
-  res.writeHead(200, { "content-type": "application/octet-stream" });
 
   try {
     if (text) await streamTts(text, rate, res);
+    if (!res.headersSent) res.writeHead(200, { "content-type": "application/octet-stream" });
     if (wantsTyping) {
       const typing = await getTypingPcm(rate).catch((e) => {
         log("typing error:", e.message);
@@ -209,6 +212,12 @@ const server = http.createServer(async (req, res) => {
     }
   } catch (e) {
     log("error:", e.message);
+    // Nothing sent yet: return an error so Vapi switches to the fallback voice
+    // right away instead of waiting on silence.
+    if (!res.headersSent) {
+      res.writeHead(502, { "content-type": "text/plain" });
+      return res.end("tts failed");
+    }
   }
   res.end();
 });
