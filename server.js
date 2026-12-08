@@ -24,9 +24,18 @@ const SIMILARITY = Number(process.env.SIMILARITY || "0.75");
 // Phrases after which typing is played (Hebrew, feminine first person).
 // Override with TRIGGERS="בודקת|רושמת|..." if needed.
 const TRIGGERS = new RegExp(
-  process.env.TRIGGERS || "בודקת|רושמת|מעדכנת|מזינה|מחפשת|אבדוק|אני רואה במערכת",
-  "u"
+  process.env.TRIGGERS ||
+    "בודקת|רושמת|מעדכנת|מזינה|מחפשת|אבדוק|אני רואה במערכת|" +
+      "let me check|i'?m checking|checking (?:the system|for you|availability)|one moment|" +
+      "let me (?:note|write|jot|enter|update)|i'?m (?:noting|writing|entering|updating)",
+  "iu"
 );
+// Speak Hebrew when the sentence has Hebrew letters, English when it is Latin-only.
+function detectLanguage(text) {
+  if (/[֐-׿]/.test(text)) return "he";
+  if (/[A-Za-z]/.test(text)) return "en";
+  return "he";
+}
 // Optional explicit marker the prompt can use: [הקלדה]. It is removed before speaking.
 const MARKER = /\[(?:הקלדה|typing)\]/gu;
 
@@ -97,7 +106,7 @@ async function streamTts(text, rate, res) {
     body: JSON.stringify({
       text,
       model_id: MODEL_ID,
-      language_code: "he",
+      language_code: detectLanguage(text),
       voice_settings: { stability: STABILITY, similarity_boost: SIMILARITY },
     }),
   });
