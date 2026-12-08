@@ -1,0 +1,14 @@
+{
+  "name": "callendar-voice",
+  "version": "1.0.0",
+  "description": "Vapi custom voice server: ElevenLabs speech + typing sound when the assistant checks or writes something down",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
