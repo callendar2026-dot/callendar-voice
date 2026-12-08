@@ -8,6 +8,7 @@
 
 const http = require("node:http");
 const { spawn } = require("node:child_process");
+const { handleDashboard } = require("./dashboard");
 
 const PORT = process.env.PORT || 3000;
 const ELEVEN_API_KEY = process.env.ELEVENLABS_API_KEY;
@@ -157,6 +158,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/plain" });
     return res.end("ok");
   }
+  if (await handleDashboard(req, res, log)) return;
   if (req.method !== "POST" || !req.url.startsWith("/tts")) {
     log(`404 ${req.method} ${req.url.split("?")[0]}`);
     res.writeHead(404);
